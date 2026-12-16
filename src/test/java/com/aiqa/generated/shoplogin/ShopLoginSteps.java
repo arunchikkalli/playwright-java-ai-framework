@@ -22,8 +22,9 @@ public class ShopLoginSteps {
 
     @Given("I am on the shop login page")
     public void openShopLoginPage() {
-        page.navigate("https://playwright-playground.com/shop");
-        clickSignInEntry();
+        // Navigate directly — the shop's "Sign in" link navigates to account
+        // creation, not the sign-in form.
+        page.navigate("https://playwright-playground.com/shop/sign-in");
         requireVisible(page.locator("#sign-in-email"), "sign-in email field");
         requireVisible(page.locator("#sign-in-password"), "sign-in password field");
     }

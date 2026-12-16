@@ -269,8 +269,8 @@ public final class RequirementToTestGenerator {
 
             case "I submit valid login credentials" ->
                     "page.openLoginForm(); " +
-                            "page.fillField(\"Email\", System.getProperty(\"qa.email\", \"\")); " +
-                            "page.fillField(\"Password\", System.getProperty(\"qa.password\", \"\")); " +
+                            "page.fillField(\"Email\", System.getenv().getOrDefault(\"QA_SHOP_EMAIL\", \"\")); " +
+                            "page.fillField(\"Password\", System.getenv().getOrDefault(\"QA_SHOP_PASSWORD\", \"\")); " +
                             "page.clickButton(\"Sign in\");";
 
             case "the account dashboard should be visible" ->
@@ -278,17 +278,17 @@ public final class RequirementToTestGenerator {
 
             case "I submit invalid login credentials" ->
                     "page.openLoginForm(); " +
-                            "page.fillField(\"Email\", System.getProperty(\"qa.email\", \"\")); " +
-                            "page.fillField(\"Password\", System.getProperty(\"qa.invalidPassword\", \"invalid-password\")); " +
+                            "page.fillField(\"Email\", System.getenv().getOrDefault(\"QA_SHOP_EMAIL\", \"\")); " +
+                            "page.fillField(\"Password\", System.getenv().getOrDefault(\"QA_SHOP_INVALID_PASSWORD\", \"InvalidPasswordForNegativeTest!\")); " +
                             "page.clickButton(\"Sign in\");";
 
             case "an authentication error should be visible" ->
-                    "page.assertTextVisible(\"Invalid\");";
+                    "page.assertAuthenticationError();";
 
             case "I submit login with an empty email and a valid password" ->
                     "page.openLoginForm(); " +
                             "page.fillField(\"Email\", \"\"); " +
-                            "page.fillField(\"Password\", System.getProperty(\"qa.password\", \"\")); " +
+                            "page.fillField(\"Password\", System.getenv().getOrDefault(\"QA_SHOP_PASSWORD\", \"\")); " +
                             "page.clickButton(\"Sign in\");";
 
             case "the login form should reject the missing email" ->
@@ -296,7 +296,7 @@ public final class RequirementToTestGenerator {
 
             case "I submit login with a valid email and an empty password" ->
                     "page.openLoginForm(); " +
-                            "page.fillField(\"Email\", System.getProperty(\"qa.email\", \"\")); " +
+                            "page.fillField(\"Email\", System.getenv().getOrDefault(\"QA_SHOP_EMAIL\", \"\")); " +
                             "page.fillField(\"Password\", \"\"); " +
                             "page.clickButton(\"Sign in\");";
 
@@ -306,15 +306,16 @@ public final class RequirementToTestGenerator {
             case "I am signed in to the application" ->
                     "page.openApplication(); " +
                             "page.openLoginForm(); " +
-                            "page.fillField(\"Email\", System.getProperty(\"qa.email\", \"\")); " +
-                            "page.fillField(\"Password\", System.getProperty(\"qa.password\", \"\")); " +
+                            "page.fillField(\"Email\", System.getenv().getOrDefault(\"QA_SHOP_EMAIL\", \"\")); " +
+                            "page.fillField(\"Password\", System.getenv().getOrDefault(\"QA_SHOP_PASSWORD\", \"\")); " +
                             "page.clickButton(\"Sign in\");";
 
             case "I sign out of the account" ->
                     "page.clickText(\"Sign out\");";
 
             case "I should see the sign-in option" ->
-                    "page.assertTextVisible(\"Sign in\");";
+                    "page.assertTextVisible(\"Sign in\"); " +
+                            "page.assertTextNotVisible(\"Sign out\");";
 
             case "I search for a product" ->
                     "page.fillField(\"Search\", System.getProperty(\"qa.searchTerm\", \"test\")); " +
@@ -360,16 +361,33 @@ public final class RequirementToTestGenerator {
                     }
 
                     public void openLoginForm() {
-                        Locator signIn = page.getByText("Sign in").first();
-                        signIn.waitFor(new Locator.WaitForOptions()
-                                .setState(WaitForSelectorState.VISIBLE));
-                        signIn.click();
-                    
+                        Locator button = page.getByRole(
+                                AriaRole.BUTTON,
+                                new Page.GetByRoleOptions().setName("Sign in"));
+
+                        Locator link = page.getByRole(
+                                AriaRole.LINK,
+                                new Page.GetByRoleOptions().setName("Sign in"));
+
+                        if (button.count() == 1) {
+                            button.click();
+                        } else if (link.count() == 1) {
+                            link.click();
+                        } else {
+                            throw new AssertionError(
+                                    "Could not find exactly one Sign in button or link. "
+                                    + "Buttons: " + page.locator("button:visible").allTextContents()
+                                    + "; links: " + page.locator("a:visible").allTextContents());
+                        }
+
                         page.locator("#sign-in-email").waitFor(
                                 new Locator.WaitForOptions()
                                         .setState(WaitForSelectorState.VISIBLE));
+                        page.locator("#sign-in-password").waitFor(
+                                new Locator.WaitForOptions()
+                                        .setState(WaitForSelectorState.VISIBLE));
                     }
-                    
+
                     public void fillField(String accessibleName, String value) {
                         Locator target;
                     
@@ -398,6 +416,41 @@ public final class RequirementToTestGenerator {
                                 "Expected visible text was not found: " + expectedText);
                     }
                     
+                    public void assertAuthenticationError() {
+                        page.waitForTimeout(1000);
+
+                        String bodyText = page.locator("body").innerText().toLowerCase();
+                        boolean textError = bodyText.contains("invalid")
+                                || bodyText.contains("incorrect")
+                                || bodyText.contains("wrong password")
+                                || bodyText.contains("failed")
+                                || bodyText.contains("try again")
+                                || bodyText.contains("unable to sign")
+                                || bodyText.contains("could not sign");
+
+                        Locator alert = page.locator(
+                                "[role='alert']:visible, "
+                                + "[aria-live='assertive']:visible, "
+                                + "[data-testid*='error' i]:visible");
+
+                        if (!textError && alert.count() == 0) {
+                            throw new AssertionError(
+                                    "Expected authentication error feedback after invalid login. "
+                                    + "Visible page text: " + bodyText);
+                        }
+                    }
+
+                    public void assertTextNotVisible(String text) {
+                        Locator target = page.getByText(text);
+                        int count = target.count();
+                        for (int index = 0; index < count; index++) {
+                            if (target.nth(index).isVisible()) {
+                                throw new AssertionError(
+                                        "Expected text not to be visible: " + text);
+                            }
+                        }
+                    }
+
                     public void assertRequiredFieldInvalid(String accessibleName) {
                         Locator target;
                     
@@ -459,10 +512,10 @@ public final class RequirementToTestGenerator {
 
                 ## Required review
                 1. Confirm every generated scenario represents the acceptance criteria.
-                2. Set the real application URL with `-Dgenerated.baseUrl=...`.
+                2. Set the real application URL with `-Dgenerated.baseUrl=...` (for the Playwright Playground shop, use `https://playwright-playground.com/shop`).
                 3. Inspect the application's DOM and verify button names, labels, messages, and navigation.
                 4. Replace any `page.todo(...)` draft with a real application action and sandbox data.
-                5. Replace sample test credentials with safe test-only values supplied through system properties or CI secrets.
+                5. Supply test-only credentials through QA_SHOP_EMAIL, QA_SHOP_PASSWORD, and optionally QA_SHOP_INVALID_PASSWORD environment variables or CI secrets.
                 6. Check that test setup creates the required product, saved address, account, and payment sandbox state.
                 7. Only then copy the feature and Java files into the project's `src/test` tree and execute them.
 

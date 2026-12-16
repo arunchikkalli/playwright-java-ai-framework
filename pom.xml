@@ -14,19 +14,38 @@
     <dependency><groupId>io.cucumber</groupId><artifactId>cucumber-junit-platform-engine</artifactId><version>${cucumber.version}</version><scope>test</scope></dependency>
     <dependency><groupId>io.cucumber</groupId><artifactId>cucumber-picocontainer</artifactId><version>${cucumber.version}</version><scope>test</scope></dependency>
     <dependency><groupId>org.junit.platform</groupId><artifactId>junit-platform-suite</artifactId><scope>test</scope></dependency>
-    <dependency><groupId>org.testng</groupId><artifactId>testng</artifactId><version>7.11.0</version><scope>test</scope></dependency>
+    <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter-api</artifactId><scope>test</scope></dependency>
     <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId><version>${jackson.version}</version></dependency>
     <dependency><groupId>com.fasterxml.jackson.datatype</groupId><artifactId>jackson-datatype-jsr310</artifactId><version>${jackson.version}</version></dependency>
     <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-simple</artifactId><version>${slf4j.version}</version><scope>runtime</scope></dependency>
   </dependencies>
   <build><plugins>
     <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.13.0</version><configuration><release>17</release></configuration></plugin>
-    <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.5.2</version><configuration><useModulePath>false</useModulePath><includes><include>**/RunCucumberTest.java</include></includes><systemPropertyVariables><cucumber.publish.quiet>true</cucumber.publish.quiet></systemPropertyVariables></configuration></plugin>
+    <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.5.2</version><configuration><useModulePath>false</useModulePath><includes><include>**/RunCucumberTest.java</include></includes><systemPropertyVariables><cucumber.publish.quiet>true</cucumber.publish.quiet><generated.baseUrl>https://playwright-playground.com/shop</generated.baseUrl></systemPropertyVariables></configuration></plugin>
     <plugin>
       <groupId>org.codehaus.mojo</groupId><artifactId>exec-maven-plugin</artifactId><version>3.5.0</version>
-      <executions><execution><id>merge-cucumber-into-unified-dashboard</id><phase>test</phase><goals><goal>java</goal></goals>
-        <configuration><mainClass>com.aiqa.reporting.CucumberReportMerger</mainClass><classpathScope>runtime</classpathScope><cleanupDaemonThreads>false</cleanupDaemonThreads></configuration>
-      </execution></executions>
+      <executions>
+        <execution><id>generate-placeholder-dashboard</id><phase>compile</phase><goals><goal>java</goal></goals>
+          <configuration><mainClass>com.aiqa.reporting.ReportService</mainClass><classpathScope>runtime</classpathScope><cleanupDaemonThreads>false</cleanupDaemonThreads></configuration>
+        </execution>
+        <execution><id>merge-cucumber-into-unified-dashboard</id><phase>test</phase><goals><goal>java</goal></goals>
+          <configuration><mainClass>com.aiqa.reporting.CucumberReportMerger</mainClass><classpathScope>runtime</classpathScope><cleanupDaemonThreads>false</cleanupDaemonThreads></configuration>
+        </execution>
+      </executions>
     </plugin>
   </plugins></build>
+  <profiles>
+    <profile>
+      <id>exclude-drafts</id>
+      <build><plugins>
+        <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId>
+          <configuration><systemPropertyVariables>
+            <cucumber.publish.quiet>true</cucumber.publish.quiet>
+            <generated.baseUrl>https://playwright-playground.com/shop</generated.baseUrl>
+            <cucumber.filter.tags>not @draft</cucumber.filter.tags>
+          </systemPropertyVariables></configuration>
+        </plugin>
+      </plugins></build>
+    </profile>
+  </profiles>
 </project>

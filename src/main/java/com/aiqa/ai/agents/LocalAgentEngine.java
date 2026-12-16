@@ -173,12 +173,27 @@ public final class LocalAgentEngine {
     }
 
     private static String reporting(String input, String s) {
-        return "EXECUTION SUMMARY\n" + (input.isBlank() ? "No run evidence supplied." : input)
-            + "\n\nQUALITY OBSERVATIONS\n- Review failed scenarios before treating the run as release-ready."
-            + "\n- Distinguish scenario pass/fail from agent analysis status."
-            + "\n- Use screenshots and failure evidence to prioritize triage."
-            + "\n- Track repeated failures and duration changes across archived report.json files."
-            + "\n\nThis summary is generated from the supplied run text; no historical trend data is inferred.";
+        // Trend block is prepended by ReportingIntelligenceAgent.summarizeWithTrend as "TREND: …\n---\n"
+        String trendLine = "";
+        String runEvidence = input;
+        if (input.startsWith("TREND:")) {
+            int sep = input.indexOf("\n---\n");
+            if (sep > 0) {
+                trendLine = input.substring(0, sep).trim();
+                runEvidence = input.substring(sep + 5).trim();
+            }
+        }
+        StringBuilder out = new StringBuilder();
+        if (!trendLine.isBlank()) {
+            out.append("TREND ANALYSIS\n").append(trendLine).append("\n\n");
+        }
+        out.append("EXECUTION SUMMARY\n").append(runEvidence.isBlank() ? "No run evidence supplied." : runEvidence)
+            .append("\n\nQUALITY OBSERVATIONS\n- Review failed scenarios before treating the run as release-ready.")
+            .append("\n- Distinguish scenario pass/fail from agent analysis status.")
+            .append("\n- Use screenshots and failure evidence to prioritize triage.")
+            .append("\n- Track repeated failures and duration changes across archived report.json files.")
+            .append("\n\nThis summary is generated from the supplied run text; no historical trend data is inferred beyond what was provided.");
+        return out.toString();
     }
 
     private static boolean has(String s, String... terms) { for (String term : terms) if (s.contains(term)) return true; return false; }

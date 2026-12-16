@@ -12,7 +12,8 @@ import com.microsoft.playwright.options.SelectOption;
  * Inspect the application and adjust them before promoting this class into src/test.
  */
 public class ShopCheckoutPage {
-    private static final String SHOP_URL = "https://playwright-playground.com/shop";
+    private static final String SHOP_URL     = "https://playwright-playground.com/shop";
+    private static final String SIGN_IN_URL  = "https://playwright-playground.com/shop/sign-in";
     private final Page page;
 
     public ShopCheckoutPage(TestContext context) {
@@ -24,11 +25,13 @@ public class ShopCheckoutPage {
     }
 
     public void signInFromEnvironment() {
-        String email = requiredEnv("QA_SHOP_EMAIL");
+        String email    = requiredEnv("QA_SHOP_EMAIL");
         String password = requiredEnv("QA_SHOP_PASSWORD");
 
-        // The observed shop DOM exposes these input IDs.
-        clickButtonOrLink("Sign in");
+        // Navigate directly to the sign-in page — the shop's "Sign in" link
+        // on the product listing navigates to account creation, not the sign-in form.
+        page.navigate(SIGN_IN_URL);
+        page.locator("#sign-in-email").waitFor();
         page.locator("#sign-in-email").fill(email);
         page.locator("#sign-in-password").fill(password);
         clickButton("Sign in");

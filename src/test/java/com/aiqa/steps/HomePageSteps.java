@@ -9,7 +9,7 @@ import io.cucumber.java.en.Given;
 import io.cucumber.java.en.When;
 import io.cucumber.java.en.Then;
 
-import org.testng.Assert;
+import org.junit.jupiter.api.Assertions;
 
 public class HomePageSteps {
 
@@ -24,14 +24,14 @@ public class HomePageSteps {
     public void openHomePage() {
 
         homePage.navigateToHomePage(
-                ConfigManager.getBaseUrl()
+                ConfigManager.getHomepageUrl()
         );
     }
 
     @When("the homepage has loaded")
     public void verifyHomePageLoaded() {
 
-        Assert.assertTrue(
+        Assertions.assertTrue(
                 homePage.isMainHeadingVisible(),
                 "Homepage heading is not visible"
         );
@@ -42,7 +42,7 @@ public class HomePageSteps {
 
         String actualTitle = homePage.getPageTitle();
 
-        Assert.assertTrue(
+        Assertions.assertTrue(
                 actualTitle.contains(expectedTitle),
                 "Expected title: " + expectedTitle
                         + ", Actual title: " + actualTitle
@@ -52,7 +52,7 @@ public class HomePageSteps {
     @Then("the current URL should contain {string}")
     public void verifyCurrentUrl(String expectedUrl) {
 
-        Assert.assertTrue(
+        Assertions.assertTrue(
                 homePage.getCurrentUrl().contains(expectedUrl),
                 "Expected URL to contain: " + expectedUrl
         );
@@ -61,7 +61,7 @@ public class HomePageSteps {
     @Then("the main heading should be visible")
     public void verifyMainHeading() {
 
-        Assert.assertTrue(
+        Assertions.assertTrue(
                 homePage.isMainHeadingVisible(),
                 "Main heading is not visible"
         );

@@ -79,6 +79,8 @@ public final class CucumberReportMerger {
                 appendHooks(element.path("after"), "After", record);
                 String derivedStatus = deriveStatus(record.steps);
                 if (!derivedStatus.isBlank()) record.status = derivedStatus;
+                // Overwrite wall-clock durationMs with the Cucumber-measured step+hook total.
+                record.durationMs = record.stepDurationMs;
                 if ("FAILED".equals(record.status)) {
                     String failure = record.steps.stream()
                             .filter(step -> "FAILED".equals(step.status) && step.error != null && !step.error.isBlank())
@@ -181,10 +183,18 @@ public final class CucumberReportMerger {
     }
 
     private static String replaceEmbeddedReport(String html, String json) {
-        String marker = "const r=";
-        int start = html.indexOf(marker);
-        int end = start < 0 ? -1 : html.indexOf("\nconst $=", start);
-        if (start >= 0 && end > start) return html.substring(0, start) + "const r=" + json + ";" + html.substring(end);
-        return html;
+        String sentinel = "<!-- __AIQA_REPORT__ -->";
+        int idx = html.indexOf(sentinel);
+        if (idx < 0) return html; // sentinel absent — leave unchanged rather than corrupt the file
+        // Replace everything from the sentinel to the end of the const r=…; line.
+        int lineEnd = html.indexOf('\n', idx + sentinel.length());
+        // The sentinel is on its own line; the const r= line follows on the next line.
+        // Find the end of that next statement (the semicolon that closes const r=…;).
+        int stmtEnd = html.indexOf(";\n", lineEnd + 1);
+        if (stmtEnd < 0) stmtEnd = html.indexOf(';', lineEnd + 1);
+        if (stmtEnd < 0) return html; // malformed template — leave unchanged
+        return html.substring(0, idx)
+                + sentinel + "\n<script>\nconst r=" + json + ";"
+                + html.substring(stmtEnd + 1);
     }
 }
