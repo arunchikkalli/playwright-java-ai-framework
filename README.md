@@ -114,3 +114,4 @@ The negative assertion checks for visible error feedback and verifies
 that the authenticated `Sign out` control is absent. If the application
 uses different invalid-login wording, adjust the recognized messages
 in `ShopLoginSteps.verifyLoginError()` based on the actual DOM.
+# playwright-java-ai-framework
