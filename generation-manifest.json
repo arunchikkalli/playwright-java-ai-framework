@@ -1,0 +1,12 @@
+{
+  "mode": "LOCAL_JAVA_RULE_TEMPLATES",
+  "requirementTitle": "Shop checkout to payment page",
+  "featureFile": "features/shop-checkout-payment.feature",
+  "stepDefinitions": "com.aiqa.generated.shopcheckout.GeneratedShopCheckoutSteps",
+  "pageObject": "com.aiqa.pages.generated.ShopCheckoutPage",
+  "scenarioCount": 1,
+  "stepCount": 9,
+  "requiresHumanReview": true,
+  "executionVerified": false,
+  "credentialsEmbedded": false
+}

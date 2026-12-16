@@ -1,0 +1,35 @@
+target/
+.idea/
+*.iml
+.env
+.DS_Store
+# Maven
+target/
+*.class
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.project
+.classpath
+.settings/
+
+# OS
+.DS_Store
+
+# Logs
+*.log
+
+# Test reports and temporary files
+test-output/
+allure-results/
+allure-report/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Playwright
+playwright/.cache/
