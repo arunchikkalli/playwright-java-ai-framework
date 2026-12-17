@@ -89,6 +89,21 @@ public class GeneratedShopCheckoutSteps {
         }
     }
 
+    @When("I select the {string} category")
+    public void selectCategory(String category) {
+        shop.selectCategory(category);
+    }
+
+    @When("I add the product {string} from its product card to the cart")
+    public void addNamedProductFromCard(String productName) {
+        shop.addNamedProductToCart(productName);
+    }
+
+    @Then("the cart should contain {string}")
+    public void cartShouldContainProduct(String productName) {
+        shop.assertCartContainsProduct(productName);
+    }
+
     @When("I search for product {string}")
     public void searchForProduct(String productName) {
         shop.searchProduct(productName);

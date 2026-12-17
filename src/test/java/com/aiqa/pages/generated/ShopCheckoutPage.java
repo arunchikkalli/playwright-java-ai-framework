@@ -1,5 +1,6 @@
 package com.aiqa.pages.generated;
 
+
 import com.aiqa.context.TestContext;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -7,9 +8,9 @@ import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.SelectOption;
 
 /**
- * Generated Playwright Page Object draft for the shop checkout requirement.
- * The role names and labels are proposed locators, not DOM-verified selectors.
- * Inspect the application and adjust them before promoting this class into src/test.
+ * Playwright Page Object for the QA Playground shop checkout flows.
+ * Audio category and Echo product-card selectors are grounded in the captured
+ * DOM evidence. Checkout form labels were confirmed during manual exploration.
  */
 public class ShopCheckoutPage {
     private static final String SHOP_URL     = "https://playwright-playground.com/shop";
@@ -22,6 +23,13 @@ public class ShopCheckoutPage {
 
     public void openShop() {
         page.navigate(SHOP_URL);
+
+        // Wait for the asynchronous shop listing to finish loading.
+        page.locator("li.shop-card").first().waitFor(
+                new Locator.WaitForOptions()
+                        .setState(com.microsoft.playwright.options.WaitForSelectorState.VISIBLE)
+                        .setTimeout(20_000)
+        );
     }
 
     public void signInFromEnvironment() {
@@ -35,6 +43,81 @@ public class ShopCheckoutPage {
         page.locator("#sign-in-email").fill(email);
         page.locator("#sign-in-password").fill(password);
         clickButton("Sign in");
+    }
+
+
+    /** Selects the Audio category using the category link observed in the DOM inspection. */
+    /** Selects a category after the shop listing has loaded. */
+    public void selectCategory(String category) {
+
+        // Ensure the shop content is available before locating category controls.
+        page.locator("li.shop-card").first().waitFor(
+                new Locator.WaitForOptions()
+                        .setState(com.microsoft.playwright.options.WaitForSelectorState.VISIBLE)
+                        .setTimeout(20_000)
+        );
+
+        Locator link = category.equalsIgnoreCase("Audio")
+                ? page.locator("a[href*='category=audio']")
+                : page.getByRole(AriaRole.LINK,
+                new Page.GetByRoleOptions().setName(category).setExact(true));
+
+        requireOne(link, "category link '" + category + "'");
+        link.click();
+
+        // Wait for the filtered product list to render.
+        page.locator("li.shop-card").first().waitFor(
+                new Locator.WaitForOptions()
+                        .setState(com.microsoft.playwright.options.WaitForSelectorState.VISIBLE)
+                        .setTimeout(20_000)
+        );
+    }
+
+    /** Adds the named product from its own product card, avoiding another card's button. */
+    public void addNamedProductToCart(String productName) {
+        Locator card = page.locator("li.shop-card").filter(
+                new Locator.FilterOptions().setHasText(productName));
+        page.getByText(productName,
+                new Page.GetByTextOptions().setExact(true)).waitFor(
+                new Locator.WaitForOptions().setTimeout(15_000));
+        requireOne(card, "product card for '" + productName + "'");
+        Locator name = card.getByText(productName,
+                new Locator.GetByTextOptions().setExact(true));
+        requireVisible(name, "product '" + productName + "'");
+        Locator add = card.getByRole(AriaRole.BUTTON,
+                new Locator.GetByRoleOptions().setName("Add to cart").setExact(true));
+        requireOne(add, "Add to cart button for '" + productName + "'");
+        add.click();
+        Locator cart = page.getByRole(AriaRole.LINK,
+                new Page.GetByRoleOptions().setName(java.util.regex.Pattern.compile("Cart\\s*\\(\\d+\\)")));
+        cart.waitFor(new Locator.WaitForOptions().setTimeout(10_000));
+        String cartLabel = cart.innerText().trim();
+        if (cartLabel.matches("(?s).*Cart\\s*\\(0\\).*")) {
+            throw new AssertionError("Cart count did not increase after adding " + productName);
+        }
+    }
+
+    public void assertCartContainsProduct(String productName) {
+        System.out.println("\n========== CHECKOUT PAGE DIAGNOSTICS ==========");
+        System.out.println("Current URL: " + page.url());
+        System.out.println("Page text:\n" + page.locator("body").innerText());
+
+        Locator exactText = page.getByText(
+                productName,
+                new Page.GetByTextOptions().setExact(true)
+        );
+
+        Locator partialText = page.getByText(
+                productName,
+                new Page.GetByTextOptions().setExact(false)
+        );
+
+        System.out.println("Exact text matches: " + exactText.count());
+        System.out.println("Partial text matches: " + partialText.count());
+
+        System.out.println("========== END CHECKOUT DIAGNOSTICS ==========");
+
+        requireVisible(partialText, "checkout summary product '" + productName + "'");
     }
 
     public void searchProduct(String productName) {
